@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a3a6c" />
   <title>مدير الدخل والمصاريف والأقساط - نظام مفتوح</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -381,37 +382,111 @@
       color: var(--primary);
     }
 
+    /* ---------- عناصر مشتركة ---------- */
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .item-title, .item-tag, .item-sub { overflow-wrap: anywhere; }
+    .main-wrapper { min-width: 0; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 10px; }
+    .month-actions { display: contents; }
+    .month-step .arr { display: none; }
+    .month-figures { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; font-weight: 700; }
+    .all-summary {
+      margin-bottom: 14px; padding: 12px; background: #f8fafc; border-radius: 10px;
+      font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px 22px;
+    }
+    .all-summary span { display: flex; gap: 6px; align-items: baseline; }
+
+    /* ---------- الموبيل ---------- */
     @media (max-width: 768px) {
+      body { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+      /* كان العمود الجانبي والمحتوى جنب بعض في صف واحد، فبقى المحتوى ضيق جداً */
+      .layout { flex-direction: column; }
+
+      /* الهيدر: العنوان والحالة فقط */
       aside.sidebar {
-        position: static;
-        width: 100%;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        padding: 12px;
-        gap: 6px;
+        position: static; width: 100%; z-index: auto; box-shadow: none;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+        gap: 0;
       }
       .brand {
-        width: 100%;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding-bottom: 8px;
-        margin-bottom: 4px;
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+        gap: 6px 10px; padding: 0; margin: 0; border-bottom: none;
       }
-      .brand h1 { margin: 0; font-size: 0.95rem; }
+      .brand h1 { margin: 0; font-size: 1rem; }
+      .badge { font-size: 0.68rem; padding: 3px 8px; white-space: nowrap; }
+
+      /* التبويبات: شريط سفلي ثابت */
+      .nav-list {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 130;
+        display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+        background: var(--primary);
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -2px 12px rgba(0,0,0,0.18);
+      }
       .nav-btn {
-        width: auto;
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 8px 10px;
-        font-size: 0.78rem;
+        flex-direction: column; justify-content: center; align-items: center; gap: 2px;
+        padding: 6px 2px; min-height: 54px; border-radius: 10px;
+        font-size: 0.66rem; line-height: 1.25; text-align: center;
       }
-      .main-wrapper {
-        margin-right: 0;
-        max-width: 100%;
-        padding: 12px;
+      .nav-btn span.icon { font-size: 1.3rem; line-height: 1; }
+      .nav-btn.active { background: rgba(255,255,255,0.2); color: #fff; box-shadow: none; }
+
+      .main-wrapper { margin-right: 0; max-width: 100%; padding: 10px; }
+
+      /* شريط الشهر: ثابت فوق وأصغر */
+      .month-bar {
+        position: sticky; top: 0; z-index: 100;
+        display: grid; grid-template-columns: 46px 1fr 46px; gap: 6px;
+        padding: 8px; margin-bottom: 12px; border-radius: 12px;
       }
+      .month-bar select { min-width: 0; width: 100%; font-size: 16px; padding: 9px 10px; }
+      .month-bar .month-step { display: flex; align-items: center; justify-content: center; padding: 0; min-height: 42px; }
+      .month-step .lbl { display: none; }
+      .month-step .arr { display: block; }
+      .month-actions { display: flex; grid-column: 1 / -1; gap: 6px; }
+      .month-actions button { flex: 1; font-size: 0.8rem; padding: 9px 6px; }
+
+      .card { padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+      .card-header { gap: 8px; }
+      .card-header h2 { font-size: 0.98rem; }
+      .card-header .btn-add { flex: 1 1 auto; padding: 9px 12px; font-size: 0.85rem; }
+
+      /* الداشبورد */
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .stat-box { padding: 12px; }
+      .stat-label { font-size: 0.78rem; }
+      .stat-val { font-size: 1.1rem; overflow-wrap: anywhere; }
+      .all-summary { flex-direction: column; gap: 6px; }
+      .all-summary span { justify-content: space-between; }
+      .month-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; width: 100%; font-size: 0.82rem; }
+
+      /* صفوف البنود: الاسم فوق، والخانة + الحذف تحته بعرض كامل */
+      .item-row { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 0; }
+      .item-info { min-width: 0; }
+      .item-controls { width: 100%; }
+      .item-controls input[type="number"] { flex: 1; width: auto; min-width: 0; font-size: 16px; padding: 10px 12px; }
+      .btn-del { padding: 10px 16px; font-size: 0.85rem; }
+      .card-header .btn-del { padding: 8px 14px; }
+
+      /* موقف السداد: الاسم أولاً ثم الأرقام */
+      .payoff-top { flex-direction: column-reverse; align-items: flex-start; gap: 2px; }
+
+      /* نماذج الإضافة: عمود واحد */
+      .add-row { flex-direction: column; gap: 8px; }
+      .add-row input, .add-row select, .add-row input.short-num {
+        flex: none; width: 100%; min-width: 0; font-size: 16px;
+      }
+      .btn-add { width: 100%; padding: 12px 16px; }
+
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .grand-total-bar { font-size: 0.92rem; gap: 8px; }
+
+      /* المزامنة */
+      .cloud-grid { grid-template-columns: 1fr; }
+      .field-group input, .field-group textarea { font-size: 16px; }
+      .btn-row > button { flex: 1 1 100%; }
     }
   </style>
 </head>
@@ -428,6 +503,7 @@
         </div>
       </div>
 
+      <nav class="nav-list">
       <button class="nav-btn active" onclick="switchTab('dashboard', this)">
         <span class="icon">📊</span>
         <span>الداشبورد</span>
@@ -448,17 +524,20 @@
         <span class="icon">☁️</span>
         <span>المزامنة والحفظ</span>
       </button>
+      </nav>
     </aside>
 
     <!-- المحتوى الرئيسي -->
     <div class="main-wrapper">
       <!-- شريط الشهر المفتوح -->
       <div class="month-bar">
-        <button onclick="changeMonth(-1)">السابق</button>
+        <button class="month-step" onclick="changeMonth(-1)" aria-label="الشهر السابق"><span class="lbl">السابق</span><svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <select id="monthSelect" onchange="selectMonth(this.value)"></select>
-        <button onclick="changeMonth(1)">التالي</button>
-        <button class="btn-secondary" onclick="addNextMonth()">+ إضافة شهر تالي</button>
+        <button class="month-step" onclick="changeMonth(1)" aria-label="الشهر التالي"><span class="lbl">التالي</span><svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="month-actions">
+          <button class="btn-secondary" onclick="addNextMonth()">+ إضافة شهر تالي</button>
         <button class="btn-secondary" onclick="jumpToCustomMonth()">اختيار شهر/سنة</button>
+        </div>
       </div>
 
       <!-- الداشبورد -->
@@ -529,7 +608,7 @@
 
           <div class="add-row">
             <input type="text" id="newInstallmentName" placeholder="اسم قسط أو جهة جديدة..." />
-            <input type="number" step="any" class="short-num" id="newInstallmentTotalDebt" placeholder="إجمالي المديونية" />
+            <input type="number" inputmode="decimal" step="any" class="short-num" id="newInstallmentTotalDebt" placeholder="إجمالي المديونية" />
             <button class="btn-add" onclick="addInstallmentItem()">إضافة قسط</button>
           </div>
         </div>
@@ -588,7 +667,7 @@
             <textarea id="fbRawConfig" rows="3" placeholder='{"apiKey":"...","databaseURL":"https://...","projectId":"..."}'></textarea>
           </div>
 
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+          <div class="btn-row" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
             <button class="btn-add" style="background:#0284c7;" onclick="connectFirebaseSync()">☁️ تفعيل المزامنة السحابية</button>
             <button class="btn-add" onclick="forcePushToCloud()">⬆️ رفع فوري للسحابة</button>
             <button class="btn-secondary" style="border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer;" onclick="disconnectFirebaseSync()">إيقاف المزامنة السحابية</button>
@@ -604,7 +683,7 @@
             <h2>النسخ الاحتياطي والاستعادة</h2>
           </div>
           <p style="font-size:0.9rem; color:var(--muted);">يتم حفظ بياناتك تلقائياً في المتصفح. يمكنك تصدير نسخة احتياطية JSON أو استعادتها بأي وقت.</p>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div class="btn-row" style="display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn-add" onclick="exportData()">📥 تصدير نسخة احتياطية</button>
             <button class="btn-add" style="background: var(--primary);" onclick="document.getElementById('importFile').click()">📤 استيراد نسخة احتياطية</button>
             <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
@@ -1067,7 +1146,7 @@
               <div class="item-title">${esc(item.name)}</div>
             </div>
             <div class="item-controls">
-              <input type="number" step="any" value="${val}" onchange="onIncomeChange(${item.id}, this.value)" />
+              <input type="number" inputmode="decimal" step="any" value="${val}" onchange="onIncomeChange(${item.id}, this.value)" />
               <button class="btn-del" onclick="deleteIncomeItem(${item.id})">حذف</button>
             </div>
           </div>
@@ -1114,7 +1193,7 @@
               <span class="item-tag">التبويب: ${esc(cat)}</span>
             </div>
             <div class="item-controls">
-              <input type="number" step="any" value="${val}" onchange="onExpenseChange(${item.id}, this.value)" />
+              <input type="number" inputmode="decimal" step="any" value="${val}" onchange="onExpenseChange(${item.id}, this.value)" />
               <button class="btn-del" onclick="deleteExpenseItem(${item.id})">حذف</button>
             </div>
           </div>
@@ -1208,7 +1287,7 @@
               <div class="item-sub">${debtLabel}</div>
             </div>
             <div class="item-controls">
-              <input type="number" step="any" value="${val}" onchange="onInstallmentChange(${item.id}, this.value)" />
+              <input type="number" inputmode="decimal" step="any" value="${val}" onchange="onInstallmentChange(${item.id}, this.value)" />
               <button class="btn-del" onclick="deleteInstallmentItem(${item.id})">حذف</button>
             </div>
           </div>
@@ -1309,7 +1388,7 @@
             <div class="item-info">
               <div class="item-title">${formatMonthLabel(mKey)}</div>
             </div>
-            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.85rem; font-weight:700;">
+            <div class="month-figures">
               <span style="color:var(--green)">دخل: ${formatNum(t.inc)}</span>
               <span style="color:var(--red)">مصاريف: ${formatNum(t.exp)}</span>
               <span style="color:var(--red)">أقساط: ${formatNum(t.inst)}</span>
@@ -1321,10 +1400,10 @@
 
       const allNet = allInc - (allExp + allInst);
       document.getElementById("dashboardAllMonthsSummary").innerHTML = `
-        <div style="margin-bottom:14px; padding:12px; background:#f8fafc; border-radius:10px; font-weight:700;">
-          <span>إجمالي الدخل المجمع: <strong style="color:var(--green)">${formatNum(allInc)}</strong></span> &nbsp;|&nbsp;
-          <span>إجمالي المصاريف والأقساط: <strong style="color:var(--red)">${formatNum(allExp + allInst)}</strong></span> &nbsp;|&nbsp;
-          <span>الصافي العام: <strong>${formatNum(allNet)}</strong></span>
+        <div class="all-summary">
+          <span>إجمالي الدخل المجمع <strong style="color:var(--green)">${formatNum(allInc)}</strong></span>
+          <span>إجمالي المصاريف والأقساط <strong style="color:var(--red)">${formatNum(allExp + allInst)}</strong></span>
+          <span>الصافي العام <strong>${formatNum(allNet)}</strong></span>
         </div>
         ${rowsHtml}
       `;
