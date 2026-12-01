@@ -74,6 +74,7 @@
     }
     .badge-user { background: rgba(255,255,255,0.18); color: #fff; }
     .badge-sync { background: var(--green); color: #fff; }
+    .badge-sync.cloud { background: #0284c7; color: #fff; }
 
     .nav-btn {
       width: 100%;
@@ -344,6 +345,42 @@
     .stat-label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
     .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
 
+    /* إعدادات المزامنة السحابية */
+    .cloud-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .field-group input, .field-group textarea {
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      direction: ltr;
+      text-align: left;
+      background: #f8fafc;
+    }
+    .cloud-status-box {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
     @media (max-width: 768px) {
       aside.sidebar {
         position: static;
@@ -386,12 +423,12 @@
       <div class="brand">
         <h1>مدير الدخل والأقساط</h1>
         <div class="badges">
-          <span class="badge badge-user">👤 kamal</span>
+          <span class="badge badge-user" id="userBadge">👤 kamal</span>
           <span class="badge badge-sync" id="syncStatus">محفوظ محلياً</span>
         </div>
       </div>
 
-      <button class="nav-btn" onclick="switchTab('dashboard', this)">
+      <button class="nav-btn active" onclick="switchTab('dashboard', this)">
         <span class="icon">📊</span>
         <span>الداشبورد</span>
       </button>
@@ -399,7 +436,7 @@
         <span class="icon">💰</span>
         <span>الدخل والمصاريف</span>
       </button>
-      <button class="nav-btn active" onclick="switchTab('installments', this)">
+      <button class="nav-btn" onclick="switchTab('installments', this)">
         <span class="icon">💳</span>
         <span>الأقساط</span>
       </button>
@@ -415,7 +452,7 @@
 
     <!-- المحتوى الرئيسي -->
     <div class="main-wrapper">
-      <!-- شريط الأشهر المفتوح -->
+      <!-- شريط الشهر المفتوح -->
       <div class="month-bar">
         <button onclick="changeMonth(-1)">السابق</button>
         <select id="monthSelect" onchange="selectMonth(this.value)"></select>
@@ -424,8 +461,8 @@
         <button class="btn-secondary" onclick="jumpToCustomMonth()">اختيار شهر/سنة</button>
       </div>
 
-      <!-- الداشبورد (المكان الوحيد الذي يربط ويجمع كل الشهور والبيانات) -->
-      <section id="tab-dashboard" class="tab-content">
+      <!-- الداشبورد -->
+      <section id="tab-dashboard" class="tab-content active">
         <div class="stats-grid" id="dashboardMonthStats"></div>
         <div class="card">
           <div class="card-header">
@@ -479,11 +516,12 @@
         </div>
       </section>
 
-      <!-- الأقساط + موقف سداد الأقساط -->
-      <section id="tab-installments" class="tab-content active">
+      <!-- الأقساط -->
+      <section id="tab-installments" class="tab-content">
         <div class="card">
           <div class="card-header">
             <h2>الأقساط المستحقة في (<span class="currentMonthLabel"></span>)</h2>
+            <button class="btn-add" style="background: var(--primary-light);" onclick="copyInstallmentsFromPrev()">📋 نسخ أقساط الشهر السابق</button>
             <span class="month-total-pill" id="installmentMonthTotal">إجمالي الشهر: 0</span>
           </div>
 
@@ -496,7 +534,6 @@
           </div>
         </div>
 
-        <!-- موقف سداد الأقساط -->
         <div class="card">
           <div class="card-header">
             <h2>موقف سداد الأقساط حتى (<span class="currentMonthLabel"></span>)</h2>
@@ -516,8 +553,52 @@
         </div>
       </section>
 
-      <!-- المزامنة والحفظ -->
+      <!-- المزامنة والحفظ (مزامنة السحابة + النسخ الاحتياطي المحلي) -->
       <section id="tab-sync" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h2>مزامنة السحابة (Firebase Realtime Database)</h2>
+          </div>
+          <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">
+            أدخل بيانات مشروع <a href="https://firebase.google.com/docs/database" target="_blank" rel="noopener noreferrer">Firebase Realtime Database</a> واسم مساحة المزامنة (مثل <code>kamal</code>) لتفعيل المزامنة السحابية التلقائية بين أجهزتك.
+          </p>
+
+          <p style="font-size:0.82rem; color:var(--red); font-weight:700; margin:0 0 4px;">⚠️ أمان: من Firebase Console ← Realtime Database ← Rules لا تترك القواعد مفتوحة للجميع (<code>".read": true</code> / <code>".write": true</code>). فعّل Authentication واقصر القراءة والكتابة على المستخدم المسجّل فقط، وإلا أي شخص يعرف رابط قاعدة البيانات يقدر يقرأ بياناتك أو يغيّرها.</p>
+          <div class="cloud-grid">
+            <div class="field-group">
+              <label>مساحة المزامنة (Sync Key / User)</label>
+              <input type="text" id="fbSyncKey" placeholder="kamal" />
+            </div>
+            <div class="field-group">
+              <label>Database URL</label>
+              <input type="text" id="fbDatabaseUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+            </div>
+            <div class="field-group">
+              <label>API Key</label>
+              <input type="text" id="fbApiKey" placeholder="AIzaSy..." />
+            </div>
+            <div class="field-group">
+              <label>Project ID</label>
+              <input type="text" id="fbProjectId" placeholder="your-project-id" />
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-top: 10px;">
+            <label>أو الصق كائن firebaseConfig كامل (JSON أو JS)</label>
+            <textarea id="fbRawConfig" rows="3" placeholder='{"apiKey":"...","databaseURL":"https://...","projectId":"..."}'></textarea>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn-add" style="background:#0284c7;" onclick="connectFirebaseSync()">☁️ تفعيل المزامنة السحابية</button>
+            <button class="btn-add" onclick="forcePushToCloud()">⬆️ رفع فوري للسحابة</button>
+            <button class="btn-secondary" style="border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer;" onclick="disconnectFirebaseSync()">إيقاف المزامنة السحابية</button>
+          </div>
+
+          <div class="cloud-status-box" id="cloudConnectionStatus">
+            الحالة: غير متصل بالسحابة (يتم الحفظ محلياً فقط)
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <h2>النسخ الاحتياطي والاستعادة</h2>
@@ -534,7 +615,10 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
     const MONTH_NAMES = [
       "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
       "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
@@ -603,12 +687,165 @@
           206: 5425
         }
       },
+      updatedAt: 0,
       logs: ["تم فتح النظام بدون قيد عدد أشهر ثابت"]
     };
 
-    let appData = JSON.parse(localStorage.getItem("open_finance_manager_v2")) || structuredClone(DEFAULT_DATA);
+    const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+    const MONTH_STORAGE_KEY = "open_finance_current_month";
+    const DATA_STORAGE_KEY = "open_finance_manager_v3";
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function readJSON(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+    }
+
+    // يضمن إن أي بيانات (محلية / مستوردة / من السحابة) بالشكل الصحيح قبل استخدامها
+    function normalizeData(raw) {
+      const src = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+      const toArr = v => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
+      const toObj = v => (v && typeof v === "object") ? v : {};
+      const validItems = v => toArr(v).filter(it =>
+        it && typeof it === "object" && Number.isFinite(Number(it.id)) && String(it.name ?? "").trim() !== "");
+
+      const months = [...new Set(toArr(src.months).map(String).filter(m => MONTH_RE.test(m)))].sort();
+      const cats = [...new Set(toArr(src.expenseCategories).map(c => String(c).trim()).filter(Boolean))];
+      const fallbackCat = cats[0] || DEFAULT_CATEGORIES[0];
+
+      return {
+        months: months.length ? months : ["2026-12"],
+        expenseCategories: cats.length ? cats : [...DEFAULT_CATEGORIES],
+        incomeItems: validItems(src.incomeItems).map(it => ({ id: Number(it.id), name: String(it.name) })),
+        incomeValues: toObj(src.incomeValues),
+        expenseItems: validItems(src.expenseItems).map(it => ({
+          id: Number(it.id), name: String(it.name), category: String(it.category ?? fallbackCat)
+        })),
+        expenseValues: toObj(src.expenseValues),
+        installmentItems: validItems(src.installmentItems).map(it => ({
+          id: Number(it.id), name: String(it.name), totalDebt: Number(it.totalDebt) || 0
+        })),
+        installmentValues: toObj(src.installmentValues),
+        updatedAt: Number(src.updatedAt) || 0,
+        logs: toArr(src.logs).map(String).slice(0, 80)
+      };
+    }
+
+    function persistLocal() {
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    function pickInitialMonth() {
+      let stored = null;
+      try { stored = localStorage.getItem(MONTH_STORAGE_KEY); } catch {}
+      if (stored && appData.months.includes(stored)) return stored;
+      const now = new Date();
+      const nowKey = makeMonthKey(now.getFullYear(), now.getMonth());
+      return appData.months.includes(nowKey) ? nowKey : appData.months[0];
+    }
+
+    function setCurrentMonth(key) {
+      currentMonthKey = key;
+      try { localStorage.setItem(MONTH_STORAGE_KEY, key); } catch {}
+    }
+
+    function purgeValues(store, id) {
+      Object.keys(store).forEach(m => { if (store[m]) delete store[m][id]; });
+    }
+
+    // لو المستخدم بيكتب في خانة، نأجل إعادة الرسم الناتجة عن تحديث السحابة لحد ما يخلّص
+    const TYPING_SELECTOR = ".item-controls input, .add-row input, .add-row select";
+    let pendingRender = false;
+    function isTyping() {
+      const ae = document.activeElement;
+      return !!(ae && ae.matches && ae.matches(TYPING_SELECTOR));
+    }
+    function renderAfterRemote() {
+      if (isTyping()) { pendingRender = true; return; }
+      renderAll();
+    }
+    document.addEventListener("focusout", () => {
+      if (!pendingRender) return;
+      setTimeout(() => {
+        if (!isTyping()) { pendingRender = false; renderAll(); }
+      }, 60);
+    });
+
+    // نسخ أقساط الشهر السابق (من غير ما نكتب فوق قيمة موجودة، ومن غير ما نتعدى المتبقي من المديونية)
+    function copyInstallmentsFromPrev() {
+      const months = [...appData.months].sort();
+      const idx = months.indexOf(currentMonthKey);
+      if (idx <= 0) return alert("مفيش شهر سابق لنسخ الأقساط منه.");
+      const prevKey = months[idx - 1];
+      let copied = 0;
+
+      appData.installmentItems.forEach(item => {
+        if (getVal(appData.installmentValues, currentMonthKey, item.id) > 0) return;
+        const prevVal = getVal(appData.installmentValues, prevKey, item.id);
+        if (prevVal <= 0) return;
+
+        let amount = prevVal;
+        const totalDebt = Number(item.totalDebt || 0);
+        if (totalDebt > 0) {
+          const remaining = totalDebt - calcPaidUpToMonth(item.id, prevKey);
+          if (remaining <= 0.005) return;
+          amount = Math.min(prevVal, remaining);
+        }
+        setVal(appData.installmentValues, currentMonthKey, item.id, Math.round(amount * 100) / 100);
+        copied++;
+      });
+
+      if (!copied) return alert("مفيش أقساط محتاجة نسخ (يا إما مدخلة بالفعل أو خلصت).");
+      saveData(`نسخ ${copied} قسط من ${formatMonthLabel(prevKey)}`);
+      renderAll();
+    }
+
+    const CLOUD_CFG_STORAGE_KEY = "firebase_cloud_sync_config_v1";
+    let cloudConfig = readJSON(CLOUD_CFG_STORAGE_KEY) || {
+      syncKey: "kamal",
+      databaseURL: "",
+      apiKey: "",
+      projectId: "",
+      enabled: false
+    };
+
+    let activeDb = null;
+    let activeRef = null;
+    let isApplyingRemoteUpdate = false;
+    let initialSyncDone = false;
+
+    let appData = normalizeData(readJSON(DATA_STORAGE_KEY) || structuredClone(DEFAULT_DATA));
     if (!appData.months || appData.months.length === 0) appData.months = ["2026-12"];
-    let currentMonthKey = appData.months[0];
+    let currentMonthKey = pickInitialMonth();
+
+    function updateSyncBadge(text, isCloud = false) {
+      const badge = document.getElementById("syncStatus");
+      badge.textContent = text;
+      badge.classList.toggle("cloud", isCloud);
+    }
+
+    function updateCloudStatusBox(msg) {
+      const el = document.getElementById("cloudConnectionStatus");
+      if (el) el.textContent = msg;
+    }
+
+    async function pushToCloud(force = false) {
+      if (!cloudConfig.enabled || !activeRef || isApplyingRemoteUpdate) return;
+      if (!force && !initialSyncDone) return; // لا نرفع قبل أول مقارنة مع السحابة
+      try {
+        if (force) { appData.updatedAt = Date.now(); persistLocal(); }
+        await set(activeRef, appData);
+        updateSyncBadge("متصل بالسحابة ✓", true);
+        if (force) updateCloudStatusBox(`الحالة: تم الرفع الفوري للسحابة (${cloudConfig.syncKey})`);
+      } catch (err) {
+        updateSyncBadge("خطأ مزامنة", false);
+        updateCloudStatusBox(`الحالة: تعذر الرفع للسحابة (${err.message})`);
+      }
+    }
 
     function saveData(logMsg) {
       if (logMsg) {
@@ -616,10 +853,129 @@
         appData.logs.unshift(`[${time} - ${formatMonthLabel(currentMonthKey)}] ${logMsg}`);
         if (appData.logs.length > 80) appData.logs.pop();
       }
-      localStorage.setItem("open_finance_manager_v2", JSON.stringify(appData));
-      const status = document.getElementById("syncStatus");
-      status.textContent = "تم الحفظ ✓";
-      setTimeout(() => status.textContent = "محفوظ محلياً", 1500);
+      appData.updatedAt = Date.now();
+      localStorage.setItem("open_finance_manager_v3", JSON.stringify(appData));
+
+      if (cloudConfig.enabled && activeRef) {
+        updateSyncBadge("جاري المزامنة...", true);
+        pushToCloud(false);
+      } else {
+        updateSyncBadge("تم الحفظ ✓", false);
+        setTimeout(() => updateSyncBadge("محفوظ محلياً", false), 1500);
+      }
+    }
+
+    function parseRawConfigText(rawText) {
+      if (!rawText || !rawText.trim()) return null;
+      try {
+        return JSON.parse(rawText.trim());
+      } catch {
+        const match = rawText.match(/\{[\s\S]*\}/);
+        if (!match) return null;
+        const normalized = match[0]
+          .replace(/^\s*\/\/.*$/gm, "")
+          .replace(/([{,]\s*)(['"]?)([a-zA-Z0-9_]+)\2\s*:/g, '$1"$3":')
+          .replace(/'/g, '"')
+          .replace(/,\s*([}\]])/g, "$1");
+        return JSON.parse(normalized);
+      }
+    }
+
+    function fillCloudInputs() {
+      document.getElementById("fbSyncKey").value = cloudConfig.syncKey || "kamal";
+      document.getElementById("fbDatabaseUrl").value = cloudConfig.databaseURL || "";
+      document.getElementById("fbApiKey").value = cloudConfig.apiKey || "";
+      document.getElementById("fbProjectId").value = cloudConfig.projectId || "";
+      document.getElementById("userBadge").textContent = `👤 ${cloudConfig.syncKey || "kamal"}`;
+    }
+
+    async function connectFirebaseSync() {
+      const rawText = document.getElementById("fbRawConfig").value;
+      let parsed = null;
+      if (rawText.trim()) {
+        try {
+          parsed = parseRawConfigText(rawText);
+        } catch {
+          return alert("تعذر قراءة كائن firebaseConfig. تأكد من الصيغة.");
+        }
+      }
+
+      const syncKey = (document.getElementById("fbSyncKey").value || "kamal").trim().replace(/[.#$[\]/]/g, "_");
+      const databaseURL = (parsed?.databaseURL || document.getElementById("fbDatabaseUrl").value || "").trim();
+      const apiKey = (parsed?.apiKey || document.getElementById("fbApiKey").value || "").trim();
+      const projectId = (parsed?.projectId || document.getElementById("fbProjectId").value || "").trim();
+
+      if (!databaseURL || !apiKey) {
+        return alert("يرجى إدخال Database URL و API Key من إعدادات مشروع Firebase.");
+      }
+
+      cloudConfig = {
+        syncKey,
+        databaseURL,
+        apiKey,
+        projectId,
+        enabled: true
+      };
+      localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(cloudConfig));
+      fillCloudInputs();
+
+      try {
+        if (activeRef) off(activeRef);
+        for (const existingApp of getApps()) {
+          await deleteApp(existingApp);
+        }
+
+        const fbApp = initializeApp({ apiKey, databaseURL, projectId });
+        activeDb = getDatabase(fbApp);
+        activeRef = ref(activeDb, `users/${syncKey}/financeData`);
+
+        initialSyncDone = false;
+        onValue(activeRef, (snapshot) => {
+          const remoteVal = snapshot.val();
+          if (remoteVal) {
+            const remote = normalizeData(remoteVal);
+            const localUpdated = Number(appData.updatedAt || 0);
+            if (remote.updatedAt > localUpdated) {
+              // السحابة أحدث: نطبقها محلياً
+              isApplyingRemoteUpdate = true;
+              appData = remote;
+              if (!appData.months.includes(currentMonthKey)) setCurrentMonth(pickInitialMonth());
+              persistLocal();
+              renderAfterRemote();
+              isApplyingRemoteUpdate = false;
+            } else if (!initialSyncDone && localUpdated > remote.updatedAt) {
+              // أول اتصال والنسخة المحلية أحدث: نرفعها
+              initialSyncDone = true;
+              pushToCloud(true);
+            }
+          } else if (!initialSyncDone) {
+            // السحابة فاضية: نرفع النسخة المحلية
+            initialSyncDone = true;
+            pushToCloud(true);
+          }
+          initialSyncDone = true;
+          updateSyncBadge("متصل بالسحابة", true);
+          updateCloudStatusBox(`الحالة: متصل بالمزامنة السحابية التلقائية تحت (${syncKey})`);
+        }, (error) => {
+          updateSyncBadge("خطأ اتصال", false);
+          updateCloudStatusBox(`الحالة: خطأ في الاتصال بـ Firebase (${error.message})`);
+        });
+
+      } catch (err) {
+        updateSyncBadge("خطأ إعداد", false);
+        updateCloudStatusBox(`الحالة: فشل تهيئة Firebase (${err.message})`);
+      }
+    }
+
+    function disconnectFirebaseSync() {
+      if (activeRef) off(activeRef);
+      activeRef = null;
+      activeDb = null;
+      cloudConfig.enabled = false;
+      initialSyncDone = false;
+      localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(cloudConfig));
+      updateSyncBadge("محفوظ محلياً", false);
+      updateCloudStatusBox("الحالة: تم إيقاف المزامنة السحابية (الحفظ محلي فقط)");
     }
 
     function formatNum(num) {
@@ -630,11 +986,13 @@
     }
 
     function ensureMonthExists(key) {
-      if (!appData.months.includes(key)) {
+      const created = !appData.months.includes(key);
+      if (created) {
         appData.months.push(key);
         appData.months.sort();
       }
-      currentMonthKey = key;
+      setCurrentMonth(key);
+      return created;
     }
 
     function renderMonthSelect() {
@@ -644,7 +1002,7 @@
     }
 
     function selectMonth(key) {
-      currentMonthKey = key;
+      setCurrentMonth(key);
       renderAll();
     }
 
@@ -652,7 +1010,7 @@
       const idx = appData.months.indexOf(currentMonthKey);
       const nextIdx = idx + step;
       if (nextIdx >= 0 && nextIdx < appData.months.length) {
-        currentMonthKey = appData.months[nextIdx];
+        setCurrentMonth(appData.months[nextIdx]);
         renderAll();
       } else if (step > 0) {
         addNextMonth();
@@ -674,16 +1032,18 @@
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(trimmed)) {
         return alert("صيغة غير صحيحة. اكتبها مثل 2027-06");
       }
-      ensureMonthExists(trimmed);
-      saveData(`الانتقال إلى شهر ${formatMonthLabel(trimmed)}`);
+      const created = ensureMonthExists(trimmed);
+      if (created) saveData(`إضافة شهر جديد: ${formatMonthLabel(trimmed)}`);
       renderAll();
     }
 
     function renderCategorySelect() {
       const sel = document.getElementById("newExpenseCategory");
+      const prevCat = sel.value;
       sel.innerHTML = appData.expenseCategories
-        .map(cat => `<option value="${cat}">${cat}</option>`)
+        .map(cat => `<option value="${esc(cat)}">${esc(cat)}</option>`)
         .join("");
+      if (prevCat && appData.expenseCategories.includes(prevCat)) sel.value = prevCat;
     }
 
     function getVal(store, monthKey, id) {
@@ -704,7 +1064,7 @@
         return `
           <div class="item-row">
             <div class="item-info">
-              <div class="item-title">${item.name}</div>
+              <div class="item-title">${esc(item.name)}</div>
             </div>
             <div class="item-controls">
               <input type="number" step="any" value="${val}" onchange="onIncomeChange(${item.id}, this.value)" />
@@ -720,7 +1080,7 @@
       const item = appData.incomeItems.find(x => x.id === id);
       setVal(appData.incomeValues, currentMonthKey, id, val);
       saveData(`تعديل دخل "${item?.name}" إلى ${formatNum(val)}`);
-      renderAll();
+      refreshSummaries();
     }
 
     function addIncomeItem() {
@@ -734,30 +1094,24 @@
     }
 
     function deleteIncomeItem(id) {
+      const it = appData.incomeItems.find(x => x.id === id);
+      if (!confirm(`حذف "${it?.name ?? ""}"؟ هتتمسح قيمه من كل الأشهر.`)) return;
       appData.incomeItems = appData.incomeItems.filter(x => x.id !== id);
+      purgeValues(appData.incomeValues, id);
       saveData("حذف مصدر دخل");
       renderAll();
     }
 
     function renderExpenses() {
       const list = document.getElementById("expenseList");
-      const catTotals = {};
-      appData.expenseCategories.forEach(c => catTotals[c] = 0);
-
-      let grandTotal = 0;
-
       list.innerHTML = appData.expenseItems.map(item => {
         const val = getVal(appData.expenseValues, currentMonthKey, item.id);
         const cat = item.category || appData.expenseCategories[0] || "أخرى";
-        if (!catTotals[cat]) catTotals[cat] = 0;
-        catTotals[cat] += val;
-        grandTotal += val;
-
         return `
           <div class="item-row">
             <div class="item-info">
-              <div class="item-title">${item.name}</div>
-              <span class="item-tag">التبويب: ${cat}</span>
+              <div class="item-title">${esc(item.name)}</div>
+              <span class="item-tag">التبويب: ${esc(cat)}</span>
             </div>
             <div class="item-controls">
               <input type="number" step="any" value="${val}" onchange="onExpenseChange(${item.id}, this.value)" />
@@ -766,14 +1120,26 @@
           </div>
         `;
       }).join("");
+      renderExpenseSummary();
+    }
+
+    function renderExpenseSummary() {
+      const catTotals = {};
+      appData.expenseCategories.forEach(c => catTotals[c] = 0);
+      let grandTotal = 0;
+
+      appData.expenseItems.forEach(item => {
+        const val = getVal(appData.expenseValues, currentMonthKey, item.id);
+        const cat = item.category || appData.expenseCategories[0] || "أخرى";
+        catTotals[cat] = (catTotals[cat] || 0) + val;
+        grandTotal += val;
+      });
 
       document.getElementById("expenseMonthTotal").textContent = `إجمالي الشهر: ${formatNum(grandTotal)}`;
       document.getElementById("expenseGrandTotal").textContent = formatNum(grandTotal);
-
-      const summaryGrid = document.getElementById("expenseCategorySummary");
-      summaryGrid.innerHTML = Object.entries(catTotals).map(([cat, sum]) => `
+      document.getElementById("expenseCategorySummary").innerHTML = Object.entries(catTotals).map(([cat, sum]) => `
         <div class="summary-chip">
-          <div class="s-name">${cat}</div>
+          <div class="s-name">${esc(cat)}</div>
           <div class="s-val">${formatNum(sum)}</div>
         </div>
       `).join("");
@@ -783,7 +1149,7 @@
       const item = appData.expenseItems.find(x => x.id === id);
       setVal(appData.expenseValues, currentMonthKey, id, val);
       saveData(`تعديل مصروف "${item?.name}" إلى ${formatNum(val)}`);
-      renderAll();
+      refreshSummaries();
     }
 
     function addExpenseItem() {
@@ -811,7 +1177,10 @@
     }
 
     function deleteExpenseItem(id) {
+      const it = appData.expenseItems.find(x => x.id === id);
+      if (!confirm(`حذف "${it?.name ?? ""}"؟ هتتمسح قيمه من كل الأشهر.`)) return;
       appData.expenseItems = appData.expenseItems.filter(x => x.id !== id);
+      purgeValues(appData.expenseValues, id);
       saveData("حذف بند مصروف");
       renderAll();
     }
@@ -828,19 +1197,14 @@
 
     function renderInstallments() {
       const list = document.getElementById("installmentList");
-      const payoffList = document.getElementById("installmentPayoffList");
-      let monthTotal = 0;
-
       list.innerHTML = appData.installmentItems.map(item => {
         const val = getVal(appData.installmentValues, currentMonthKey, item.id);
-        monthTotal += val;
         const totalDebt = Number(item.totalDebt || 0);
         const debtLabel = totalDebt > 0 ? `إجمالي المديونية: ${formatNum(totalDebt)}` : "قسط شهري";
-
         return `
           <div class="item-row">
             <div class="item-info">
-              <div class="item-title">${item.name}</div>
+              <div class="item-title">${esc(item.name)}</div>
               <div class="item-sub">${debtLabel}</div>
             </div>
             <div class="item-controls">
@@ -850,22 +1214,26 @@
           </div>
         `;
       }).join("");
+      renderInstallmentSummary();
+    }
 
+    function renderInstallmentSummary() {
+      const monthTotal = appData.installmentItems.reduce(
+        (sum, item) => sum + getVal(appData.installmentValues, currentMonthKey, item.id), 0);
       document.getElementById("installmentMonthTotal").textContent = `إجمالي الشهر: ${formatNum(monthTotal)}`;
 
-      payoffList.innerHTML = appData.installmentItems.map(item => {
+      document.getElementById("installmentPayoffList").innerHTML = appData.installmentItems.map(item => {
         const paid = calcPaidUpToMonth(item.id, currentMonthKey);
         const totalDebt = Math.max(Number(item.totalDebt || 0), paid);
         const remaining = Math.max(totalDebt - paid, 0);
         const pct = totalDebt > 0 ? Math.min(Math.round((paid / totalDebt) * 100), 100) : 0;
-
         return `
           <div class="payoff-item">
             <div class="payoff-top">
               <div class="payoff-numbers">
                 مدفوع: <strong>${formatNum(paid)}</strong> | متبقي: <strong>${formatNum(remaining)}</strong>
               </div>
-              <div class="payoff-entity">${item.name} (${pct}%)</div>
+              <div class="payoff-entity">${esc(item.name)} (${pct}%)</div>
             </div>
             <div class="progress-track">
               <div class="progress-fill" style="width: ${pct}%;"></div>
@@ -875,11 +1243,21 @@
       }).join("");
     }
 
+    // تحديث الإجماليات فقط (من غير إعادة بناء الصفوف) عشان التنقل بالـ Tab ما يضيعش
+    function refreshSummaries() {
+      const incTotal = appData.incomeItems.reduce(
+        (sum, item) => sum + getVal(appData.incomeValues, currentMonthKey, item.id), 0);
+      document.getElementById("incomeMonthTotal").textContent = `إجمالي الشهر: ${formatNum(incTotal)}`;
+      renderExpenseSummary();
+      renderInstallmentSummary();
+      renderDashboard();
+    }
+
     function onInstallmentChange(id, val) {
       const item = appData.installmentItems.find(x => x.id === id);
       setVal(appData.installmentValues, currentMonthKey, id, val);
       saveData(`تعديل قسط "${item?.name}" إلى ${formatNum(val)}`);
-      renderAll();
+      refreshSummaries();
     }
 
     function addInstallmentItem() {
@@ -896,7 +1274,10 @@
     }
 
     function deleteInstallmentItem(id) {
+      const it = appData.installmentItems.find(x => x.id === id);
+      if (!confirm(`حذف "${it?.name ?? ""}"؟ هتتمسح قيمه وتاريخ سداده من كل الأشهر.`)) return;
       appData.installmentItems = appData.installmentItems.filter(x => x.id !== id);
+      purgeValues(appData.installmentValues, id);
       saveData("حذف قسط");
       renderAll();
     }
@@ -951,7 +1332,7 @@
 
     function renderLogs() {
       document.getElementById("logList").innerHTML = appData.logs.length
-        ? appData.logs.map(l => `<div style="padding:8px 0; border-bottom:1px solid #f1f5f9; font-size:0.85rem;">${l}</div>`).join("")
+        ? appData.logs.map(l => `<div style="padding:8px 0; border-bottom:1px solid #f1f5f9; font-size:0.85rem;">${esc(l)}</div>`).join("")
         : "<p style='color:var(--muted)'>لا توجد سجلات.</p>";
     }
 
@@ -978,17 +1359,25 @@
     }
 
     function importData(e) {
-      const file = e.target.files[0];
+      const input = e.target;
+      const file = input.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          appData = JSON.parse(reader.result);
-          currentMonthKey = appData.months[0] || "2026-12";
+          const parsed = JSON.parse(reader.result);
+          const looksValid = parsed && typeof parsed === "object" &&
+            ["months", "incomeItems", "expenseItems", "installmentItems"].some(k => k in parsed);
+          if (!looksValid) throw new Error("bad shape");
+          if (!confirm("الاستيراد هيستبدل كل البيانات الحالية. تكمل؟")) return;
+          appData = normalizeData(parsed);
+          setCurrentMonth(pickInitialMonth());
           saveData("استيراد نسخة احتياطية");
           renderAll();
         } catch {
           alert("ملف غير صالح!");
+        } finally {
+          input.value = "";
         }
       };
       reader.readAsText(file);
@@ -996,8 +1385,8 @@
 
     function resetAll() {
       if (!confirm("هل تريد إعادة ضبط البيانات للوضع الافتراضي؟")) return;
-      appData = structuredClone(DEFAULT_DATA);
-      currentMonthKey = appData.months[0];
+      appData = normalizeData(structuredClone(DEFAULT_DATA));
+      setCurrentMonth(pickInitialMonth());
       saveData("إعادة ضبط النظام");
       renderAll();
     }
@@ -1013,7 +1402,37 @@
       renderLogs();
     }
 
+    Object.assign(window, {
+      selectMonth,
+      changeMonth,
+      addNextMonth,
+      jumpToCustomMonth,
+      onIncomeChange,
+      addIncomeItem,
+      deleteIncomeItem,
+      onExpenseChange,
+      addExpenseItem,
+      addExpenseCategory,
+      deleteExpenseItem,
+      onInstallmentChange,
+      addInstallmentItem,
+      deleteInstallmentItem,
+      clearLogs,
+      copyInstallmentsFromPrev,
+      switchTab,
+      exportData,
+      importData,
+      resetAll,
+      connectFirebaseSync,
+      disconnectFirebaseSync,
+      forcePushToCloud: () => { if (confirm("الرفع الفوري هيستبدل بيانات السحابة ببيانات الجهاز ده. تكمل؟")) pushToCloud(true); }
+    });
+
+    fillCloudInputs();
     renderAll();
+    if (cloudConfig.enabled && cloudConfig.databaseURL && cloudConfig.apiKey) {
+      connectFirebaseSync();
+    }
   </script>
 </body>
 </html>
